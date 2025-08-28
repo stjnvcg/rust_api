@@ -4,7 +4,7 @@ use sqlx::Row;
 use uuid::Uuid;
 use argon2::{Argon2, PasswordHasher, PasswordVerifier};
 use argon2::password_hash::{SaltString, rand_core::OsRng, PasswordHash};
-
+use log::{info, warn, error};
 
 use crate::models::user::User;
 
@@ -41,6 +41,8 @@ pub async fn register_user(
     pool: web::Data<MySqlPool>,
     req: web::Json<RegisterRequest>
 ) -> impl Responder {
+    info!("Register attempt: email={}, username={}", req.email, req.username);
+
     let user_id = Uuid::new_v4();
     let hashed = hash_password(&req.password);
 
@@ -49,7 +51,7 @@ pub async fn register_user(
         INSERT INTO users (id, username, email, password_hash)
         VALUES (?, ?, ?, ?)
         "#,
-        user_id.to_string(), // store as string in MySQL
+        user_id.to_string(),
         req.username,
         req.email,
         hashed
@@ -58,9 +60,12 @@ pub async fn register_user(
     .await;
 
     match res {
-        Ok(_) => HttpResponse::Ok().body("User registered"),
+        Ok(_) => {
+            info!("User registered successfully: {}", req.email);
+            HttpResponse::Ok().body("User registered")
+        }
         Err(e) => {
-            eprintln!("DB error: {:?}", e);
+            error!("Database error on register for {}: {:?}", req.email, e);
             HttpResponse::InternalServerError().body("Database error")
         }
     }
@@ -71,7 +76,8 @@ pub async fn login_user(
     pool: web::Data<MySqlPool>,
     req: web::Json<LoginRequest>
 ) -> impl Responder {
-    // fetch row from DB
+    info!("Login attempt: email={}", req.email);
+
     let row = sqlx::query(
         "SELECT id, username, email, password_hash FROM users WHERE email = ?"
     )
@@ -81,7 +87,6 @@ pub async fn login_user(
 
     match row {
         Ok(row) => {
-            // parse the string ID into Uuid
             let user = User {
                 id: Uuid::parse_str(row.get::<String, _>("id").as_str()).unwrap(),
                 username: row.get("username"),
@@ -90,11 +95,16 @@ pub async fn login_user(
             };
 
             if verify_password(&req.password, &user.password_hash) {
+                info!("User logged in successfully: {}", user.email);
                 HttpResponse::Ok().body(format!("Welcome, {}!", user.username))
             } else {
+                warn!("Invalid password attempt for email={}", user.email);
                 HttpResponse::Unauthorized().body("Invalid password")
             }
         }
-        Err(_) => HttpResponse::Unauthorized().body("User not found"),
+        Err(_) => {
+            warn!("Login failed, user not found: {}", req.email);
+            HttpResponse::Unauthorized().body("User not found")
+        }
     }
 }

@@ -12,3 +12,5 @@ dotenv = "0.15"
 jsonwebtoken = "8"
 argon2 = "0.5"
 uuid = { version = "1", features = ["v4", "serde"] }
+log = "0.4"
+env_logger = "0.10"
