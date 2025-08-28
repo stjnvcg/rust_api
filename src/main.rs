@@ -1,0 +1,35 @@
+use actix_web::{App, HttpServer, web, HttpResponse, Responder};
+use sqlx::mysql::MySqlPoolOptions;
+use dotenv::dotenv;
+
+
+mod handlers;
+mod models;
+mod routes;
+
+use routes::init_routes;
+
+async fn index() -> impl Responder {
+    HttpResponse::Ok().body("Welcome to Rust API!")
+}
+
+#[actix_web::main]
+async fn main() -> std::io::Result<()> {
+    dotenv().ok();
+    let database_url = std::env::var("DATABASE_URL").expect("DATABASE_URL must be set");
+    let pool = MySqlPoolOptions::new()
+        .max_connections(5)
+        .connect(&database_url)
+        .await
+        .expect("Failed to create pool");
+
+    HttpServer::new(move || {
+        App::new()
+            .app_data(web::Data::new(pool.clone()))
+            .route("/", web::get().to(index))
+            .configure(init_routes)
+    })
+    .bind("0.0.0.0:8080")?
+    .run()
+    .await
+}
