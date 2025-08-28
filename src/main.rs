@@ -6,6 +6,7 @@ use log::{info, error};
 mod handlers;
 mod models;
 mod routes;
+mod errors;
 
 use routes::init_routes;
 
@@ -37,6 +38,9 @@ async fn main() -> std::io::Result<()> {
             .app_data(web::Data::new(pool.clone()))
             .route("/", web::get().to(index))
             .configure(init_routes)
+            .default_service(
+                web::route().to(errors::not_found)
+            )
     })
     .bind("0.0.0.0:8080")?
     .run()
