@@ -1,0 +1,15 @@
+This is a test file for the Rust API file management system.
+
+Features tested:
+- File upload via multipart form
+- File storage in uploads directory
+- Static file serving
+- Directory creation
+
+The system should:
+1. Accept this file upload
+2. Store it in the uploads/ directory
+3. Generate a unique filename
+4. Allow access via /static/uploads/ endpoint
+
+This tests the basic file management functionality. 
