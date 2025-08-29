@@ -1,0 +1,9 @@
+-- Extend users table for performer support
+ALTER TABLE users 
+ADD COLUMN user_type ENUM('user', 'performer') DEFAULT 'user',
+ADD COLUMN display_name VARCHAR(255),
+ADD COLUMN bio TEXT,
+ADD COLUMN profile_image_url VARCHAR(500),
+ADD COLUMN is_verified BOOLEAN DEFAULT FALSE,
+ADD COLUMN created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ADD COLUMN updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP; 
