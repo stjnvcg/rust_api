@@ -9,12 +9,17 @@ pub struct Role {
     pub name: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct CreateRoleRequest {
     pub name: String,
 }
 
-// Get all roles
+#[derive(Debug, Serialize, Deserialize)]
+pub struct UpdateRoleRequest {
+    pub name: String,
+}
+    
+// ------------------ GET ALL ROLES ------------------
 pub async fn get_all_roles(pool: web::Data<MySqlPool>) -> impl Responder {
     let roles = sqlx::query!("SELECT id, name FROM roles")
         .fetch_all(pool.get_ref())
@@ -37,7 +42,7 @@ pub async fn get_all_roles(pool: web::Data<MySqlPool>) -> impl Responder {
     }
 }
 
-// Create a new role
+// ------------------ CREATE ROLE ------------------
 pub async fn create_role(
     pool: web::Data<MySqlPool>,
     req: web::Json<CreateRoleRequest>
@@ -50,9 +55,14 @@ pub async fn create_role(
     .await;
 
     match res {
-        Ok(_) => {
+        Ok(result) => {
             info!("Created new role: {}", req.name);
-            HttpResponse::Created().json(req.into_inner())
+            // Return the role including generated ID
+            let role = Role {
+                id: result.last_insert_id() as i32,
+                name: req.name.clone(),
+            };
+            HttpResponse::Created().json(role)
         }
         Err(e) => {
             warn!("Failed to create role '{}': {:?}", req.name, e);
@@ -61,7 +71,7 @@ pub async fn create_role(
     }
 }
 
-// Delete role
+// ------------------ DELETE ROLE ------------------
 pub async fn delete_role(
     pool: web::Data<MySqlPool>,
     path: web::Path<i32>
@@ -75,18 +85,13 @@ pub async fn delete_role(
     match res {
         Ok(_) => HttpResponse::Ok().body(format!("Role {} deleted", role_id)),
         Err(e) => {
-            log::warn!("Failed to delete role {}: {:?}", role_id, e);
+            warn!("Failed to delete role {}: {:?}", role_id, e);
             HttpResponse::InternalServerError().body("Failed to delete role")
         }
     }
 }
 
-// Update role name
-#[derive(Debug, Deserialize)]
-pub struct UpdateRoleRequest {
-    pub name: String,
-}
-
+// ------------------ UPDATE ROLE ------------------
 pub async fn update_role(
     pool: web::Data<MySqlPool>,
     path: web::Path<i32>,
@@ -99,9 +104,16 @@ pub async fn update_role(
         .await;
 
     match res {
-        Ok(_) => HttpResponse::Ok().body(format!("Role {} updated", role_id)),
+        Ok(_) => {
+            info!("Updated role {}: {}", role_id, req.name);
+            let updated_role = Role {
+                id: role_id,
+                name: req.name.clone(),
+            };
+            HttpResponse::Ok().json(updated_role)
+        }
         Err(e) => {
-            log::warn!("Failed to update role {}: {:?}", role_id, e);
+            warn!("Failed to update role {}: {:?}", role_id, e);
             HttpResponse::InternalServerError().body("Failed to update role")
         }
     }

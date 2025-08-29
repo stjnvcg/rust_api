@@ -1,7 +1,7 @@
 use actix_web::{web, HttpResponse, Responder};
 use uuid::Uuid;
 use crate::models::user::User;
-use log::{info, warn};
+use log::{info};
 
 // Dummy in-memory list (for testing) - you can replace with DB queries later
 pub async fn get_all_users() -> impl Responder {

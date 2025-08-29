@@ -11,7 +11,6 @@ pub async fn not_found(req: HttpRequest) -> impl Responder {
         "path": path
     }))
 }
-
 /// 400 Bad Request
 pub async fn bad_request(req: HttpRequest, msg: &str) -> impl Responder {
     warn!("400 - Bad Request: {} {}", req.method(), req.path());
@@ -51,3 +50,4 @@ pub async fn internal_error(req: HttpRequest, msg: &str) -> impl Responder {
         "path": req.path()
     }))
 }
+
